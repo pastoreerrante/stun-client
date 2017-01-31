@@ -9,6 +9,10 @@
                         // plus EXIT_SUCCESS and EXIT_FAILURE constants
 #include <netinet/in.h> // sockaddr_in struct
 #include <sys/socket.h> // basic socket definitions
+#include <arpa/inet.h>  // converting integers in either direction between host 
+			// and network byte order, plus inet_pton() and 
+			// inet_ntop()
+
 
 // error functions prototypes
 
