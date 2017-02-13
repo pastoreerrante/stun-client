@@ -12,7 +12,18 @@
 #include <arpa/inet.h>	// converting integers in either direction between host 
 			// and network byte order, plus inet_pton() and 
 			// inet_ntop()
+#include <stdarg.h>	// va_list, va_start macro
+#include <syslog.h>	// for syslog() and LOG_ERR
+#include <errno.h>	// errno 
 
+#include <sodium.h>	// crypto functions like randombytes_buf()
+
+#define STUN_MSG_HDR    20	
+#define STUN_PORT  	3478
+#define	MAXLINE		4096	// provisory 
+
+// Following shortens all the typecasts of pointer arguments
+#define SA	struct sockaddr
 
 // error functions prototypes, defined in error.c
 
@@ -32,5 +43,10 @@ void		Inet_pton(int, const char *, void *);
 int	 Socket(int, int, int);
 void	 Sendto(int, const void *, size_t, int, const SA *, socklen_t);
 ssize_t	 Recvfrom(int, void *, size_t, int, SA *, socklen_t *);
+
+// defined in pack.c
+uint8_t * pack_uint32(uint8_t *, uint32_t);
+uint8_t * pack_uint16(uint8_t *, uint16_t);
+uint8_t * pack_uint8(uint8_t *, uint8_t);
 
 #endif

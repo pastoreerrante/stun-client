@@ -3,19 +3,72 @@
 int 
 main(int argc, char* argv[]) {
 
-	int    sockfd;
-	struct sockaddr_in servaddr;
-
 	if(argc != 2)
-		err_quit("usage: udpcli <IPaddress>");
+		err_quit("usage: stun-client <IPaddress>");
 
+	if (sodium_init() == -1)
+		return 1;
+
+	struct sockaddr_in servaddr;
 	memset(&servaddr, 0, sizeof(servaddr));
 
 	servaddr.sin_family = AF_INET;
-	servaddr.sin_port = htons(3478); // official STUN port number
+	servaddr.sin_port = htons(STUN_PORT);
+	// convert IPv4 or IPv6 server ip from text to binary form
 	Inet_pton(AF_INET, argv[1], &servaddr.sin_addr);
-	sockfd = Socket(AF_INET, SOCK_DGRAM, 0);
-	dg_cli(stdin, sockfd, (SA *) &servaddr, sizeof(servaddr));
+	int sockfd = Socket(AF_INET, SOCK_DGRAM, 0);
+
+	uint8_t stun_hdr[STUN_MSG_HDR];
+
+	uint16_t stun_msg_type     = 0x0001;
+	uint16_t stun_msg_len      = 0x0000;
+	uint32_t stun_magic_cookie = 0x2112A442;
+
+	// according to RFC5389, transaction ID MUST be uniformly and
+	// randomly chosen from the interval 0 .. 2^96-1
+	// Problem: 2^96-1 is way bigger than ULONG_MAX(2^64-1)
+	// Solution: represent 2^96-1 with a buffer bigger than 8 bytes
+	// Problem: how big the buffer should be?
+	// 2^96-1 = 2^95 + 2^94 + ... + 2^0 and can be represented as a row of
+	// 96 bits all set to 1.
+	// 96 bits / 8 bits = 12 bytes --> we need a 12-bytes buffer to hold
+	// a random value between 0 and 2^96-1
+	size_t trans_id_len = 96 / 8;
+	uint8_t stun_trans_id[trans_id_len];
+	randombytes_buf(&stun_trans_id, trans_id_len);
+
+	uint8_t* stun_hdr_cur = stun_hdr;
+
+	stun_hdr_cur = pack_uint16(stun_hdr_cur, stun_msg_type);
+	stun_hdr_cur = pack_uint16(stun_hdr_cur, stun_msg_len);
+	stun_hdr_cur = pack_uint32(stun_hdr_cur, stun_magic_cookie);
+
+	// we are ignoring the endianness.
+	// stun_trans_id is a *random* 12-bytes buffer that we choose to use
+	// as a STUN transaction-id. STUN transaction-id field is defined in
+	// RFC 5389 as a number from 0 to 2^96-1.
+	// Since it is random, the order in which the bytes are packed into
+	// the stun_hdr buffer should not matter. 
+	// stun_trans_id can be read in two ways w.r.t. endianness ("left-to-
+	// right" or "right-to-left"). In any sense, it is not less random. 
+	for (int i = 0; i < trans_id_len; i++)
+		stun_hdr_cur = pack_uint8(stun_hdr_cur, stun_trans_id[i]);
+
+
+	for (int i = 0; i < STUN_MSG_HDR; i++)
+		printf("stun_hdr[%d] @%p = %X\n",
+				i, &stun_hdr[i], stun_hdr[i]);
+
+	Sendto(sockfd, 
+	       stun_hdr, sizeof(stun_hdr), 0, 
+	       (SA *) &servaddr, sizeof(servaddr));
+
+	uint8_t stun_pkt[1024] = {0};
+	int n = Recvfrom(sockfd, stun_pkt, 1024, 0, NULL, NULL);
+
+	for (int i = 0; i < n; i++)
+		printf("stun_pkt[%d] @%p = %X\n",
+				i, &stun_pkt[i], stun_pkt[i]);
 
 	return 0;
 
