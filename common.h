@@ -45,8 +45,13 @@ void	 Sendto(int, const void *, size_t, int, const SA *, socklen_t);
 ssize_t	 Recvfrom(int, void *, size_t, int, SA *, socklen_t *);
 
 // defined in pack.c
-uint8_t * pack_uint32(uint8_t *, uint32_t);
-uint8_t * pack_uint16(uint8_t *, uint16_t);
-uint8_t * pack_uint8(uint8_t *, uint8_t);
+uint8_t* pack_uint32(uint8_t*, uint32_t);
+uint8_t* pack_uint16(uint8_t*, uint16_t);
+uint8_t* pack_uint8(uint8_t*, uint8_t);
+
+// defined in unpack.c
+uint8_t* unpack_uint32(uint32_t* value, uint8_t* buffer);
+uint8_t* unpack_uint16(uint16_t* value, uint8_t* buffer);
+uint8_t* unpack_uint8(uint8_t* value, uint8_t* buffer);
 
 #endif

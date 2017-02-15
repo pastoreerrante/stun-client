@@ -66,9 +66,27 @@ main(int argc, char* argv[]) {
 	uint8_t stun_pkt[1024] = {0};
 	int n = Recvfrom(sockfd, stun_pkt, 1024, 0, NULL, NULL);
 
-	for (int i = 0; i < n; i++)
-		printf("stun_pkt[%d] @%p = %X\n",
-				i, &stun_pkt[i], stun_pkt[i]);
+	// parsing the stun replied
+	uint8_t* stun_pkt_cur = stun_pkt;
+
+	stun_pkt_cur = unpack_uint16(&stun_msg_type, stun_pkt_cur);
+	stun_pkt_cur = unpack_uint16(&stun_msg_len, stun_pkt_cur);
+	stun_pkt_cur = unpack_uint32(&stun_magic_cookie, stun_pkt_cur);
+
+	for (int i = 0; i < trans_id_len; i++)
+		stun_pkt_cur = unpack_uint8(&stun_trans_id[i], stun_pkt_cur);
+	
+        printf("received stun_msg_type = %X\n", stun_msg_type); 
+        printf("received stun_msg_len = %X\n", stun_msg_len); 
+        printf("received stun_magic_cookie = %X\n", stun_magic_cookie); 
+
+	for (int i = 0; i < trans_id_len; i++)
+		printf("stun_trans_id[%d] = %X\n", i, stun_trans_id[i]);
+ 
+	// print the entire received stun pkt byte-by-byte in hex
+	// for (int i = 0; i < n; i++)
+	// 	printf("stun_pkt[%d] @%p = %X\n",
+	//			i, &stun_pkt[i], stun_pkt[i]);
 
 	return 0;
 
