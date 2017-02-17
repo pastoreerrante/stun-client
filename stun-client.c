@@ -60,8 +60,8 @@ main(int argc, char* argv[]) {
 				i, &stun_hdr[i], stun_hdr[i]);
 
 	Sendto(sockfd, 
-	       stun_hdr, sizeof(stun_hdr), 0, 
-	       (SA *) &servaddr, sizeof(servaddr));
+			stun_hdr, sizeof(stun_hdr), 0, 
+			(SA *) &servaddr, sizeof(servaddr));
 
 	uint8_t stun_pkt[1024] = {0};
 	int n = Recvfrom(sockfd, stun_pkt, 1024, 0, NULL, NULL);
@@ -75,18 +75,34 @@ main(int argc, char* argv[]) {
 
 	for (int i = 0; i < trans_id_len; i++)
 		stun_pkt_cur = unpack_uint8(&stun_trans_id[i], stun_pkt_cur);
-	
-        printf("received stun_msg_type = %X\n", stun_msg_type); 
-        printf("received stun_msg_len = %X\n", stun_msg_len); 
-        printf("received stun_magic_cookie = %X\n", stun_magic_cookie); 
 
-	for (int i = 0; i < trans_id_len; i++)
-		printf("stun_trans_id[%d] = %X\n", i, stun_trans_id[i]);
- 
+	printf("received stun_msg_type = %X\n", stun_msg_type); 
+	printf("received stun_msg_len = %X\n", stun_msg_len); 
+	printf("received stun_magic_cookie = %X\n", stun_magic_cookie); 
+
+	//for (int i = 0; i < trans_id_len; i++)
+	//	printf("stun_trans_id[%d] = %X\n", i, stun_trans_id[i]);
+
 	// print the entire received stun pkt byte-by-byte in hex
-	// for (int i = 0; i < n; i++)
-	// 	printf("stun_pkt[%d] @%p = %X\n",
-	//			i, &stun_pkt[i], stun_pkt[i]);
+	for (int i = 0; i < n; i++)
+		printf("stun_pkt[%d] @%p = %X\n",
+				i, &stun_pkt[i], stun_pkt[i]);
+
+	// parsing all the TLV attributes
+	// let's start by parsing all the attributes types
+	uint16_t tlv_type, tlv_len;
+	size_t type_len_size = sizeof(tlv_type) + sizeof(tlv_len);
+
+	// we move the cursor to the first byte after the hdr and we start
+	// parsing the body of the received stunk pkt 
+	stun_pkt_cur = &stun_pkt[20]; 
+	for (int i = 0; i < stun_msg_len; i += (tlv_len + type_len_size), 
+					  stun_pkt_cur += tlv_len) {
+		stun_pkt_cur = unpack_uint16(&tlv_type, stun_pkt_cur);
+		stun_pkt_cur = unpack_uint16(&tlv_len, stun_pkt_cur);
+		printf("tlv_type = %X\n", tlv_type);
+		printf("tlv_len = %X\n", tlv_len);
+	}
 
 	return 0;
 
