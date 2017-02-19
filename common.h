@@ -58,7 +58,7 @@ uint8_t* unpack_uint8(uint8_t* value, uint8_t* buffer);
 struct tlv_attribute {
 	uint16_t tlv_type; 
 	uint16_t tlv_len;
-	//uint8_t* tlv_value;
+	uint8_t* tlv_value;
 };
 
 #endif
