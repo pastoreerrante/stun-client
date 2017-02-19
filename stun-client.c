@@ -96,12 +96,52 @@ main(int argc, char* argv[]) {
 	// we move the cursor to the first byte after the hdr and we start
 	// parsing the body of the received stunk pkt 
 	stun_pkt_cur = &stun_pkt[20]; 
+	struct tlv_attribute* tlv_attributes = malloc(sizeof
+						      (struct tlv_attribute)); 
+	struct tlv_attribute* tlv_attributes_bck = tlv_attributes;
+	size_t tlv_attributes_len = 0;
+	size_t j = 1;
+	int k = 0;
 	for (int i = 0; i < stun_msg_len; i += (tlv_len + type_len_size), 
 					  stun_pkt_cur += tlv_len) {
 		stun_pkt_cur = unpack_uint16(&tlv_type, stun_pkt_cur);
 		stun_pkt_cur = unpack_uint16(&tlv_len, stun_pkt_cur);
 		printf("tlv_type = %X\n", tlv_type);
-		printf("tlv_len = %X\n", tlv_len);
+		printf("tlv_len  = %X\n", tlv_len);
+
+		printf("tlv_attributes_bck = %p\n", tlv_attributes_bck);  
+		tlv_attributes_bck->tlv_type  = tlv_type;
+		tlv_attributes_bck->tlv_len   = tlv_len;
+
+		j++;
+		struct tlv_attribute* tmp = realloc(tlv_attributes, 
+					    sizeof(struct tlv_attribute) * j);
+		if (tmp != NULL) {
+			// realloc was successful. The old value of 
+			// tlv_attributes is now rubbish. Store the result of 
+			// realloc into tlv_attributes and continue.
+			tlv_attributes = tmp;
+			tlv_attributes_bck = tmp;
+			// next loop we will store tlv_type and tlv_len in the
+			// next slot allocated by realloc. 
+			k++;
+			tlv_attributes_bck =  tlv_attributes_bck + k; 
+
+		}
+		else {
+			free(tlv_attributes); 
+			puts ("Error (re)allocating memory");
+    			exit (1);
+		}
+		//tlv_attributes->tlv_value = malloc(tlv_len);
+		tlv_attributes_len++;
+
+
+	}
+	//tlv_attributes -= tlv_attributes_len;
+	for (int i = 0; i < tlv_attributes_len; i++) {
+		printf("tlv_attributes[%d]->tlv_type = %X\n", i, tlv_attributes[i].tlv_type);
+		printf("tlv_attributes[%d]->tlv_len = %X\n",  i, tlv_attributes[i].tlv_len);
 	}
 
 	return 0;

@@ -54,4 +54,11 @@ uint8_t* unpack_uint32(uint32_t* value, uint8_t* buffer);
 uint8_t* unpack_uint16(uint16_t* value, uint8_t* buffer);
 uint8_t* unpack_uint8(uint8_t* value, uint8_t* buffer);
 
+// represennts a single tlv attribute
+struct tlv_attribute {
+	uint16_t tlv_type; 
+	uint16_t tlv_len;
+	//uint8_t* tlv_value;
+};
+
 #endif
