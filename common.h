@@ -61,4 +61,8 @@ struct tlv_attr {
 	uint8_t* tlv_val;
 };
 
+// defined in deallocate.c
+void deallocate_tlv_attrs (struct tlv_attr* tlv_attrs, size_t tlv_attrs_len);
+void deallocate_tlv_attr  (struct tlv_attr* tlv_attr);
+
 #endif
