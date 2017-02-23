@@ -65,4 +65,8 @@ struct tlv_attr {
 void deallocate_tlv_attrs (struct tlv_attr* tlv_attrs, size_t tlv_attrs_len);
 void deallocate_tlv_attr  (struct tlv_attr* tlv_attr);
 
+// defined in unxor.c
+uint16_t unxor_port(uint8_t* xord_port);
+void 	 unxor_ipv4(uint8_t* xord_ip_addr, uint8_t* bin_ip_addr);
+
 #endif

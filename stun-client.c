@@ -155,25 +155,38 @@ main(int argc, char* argv[]) {
 
 	uint16_t port;
 	uint8_t  af; 
-	char 	 ip_address[INET6_ADDRSTRLEN];
+	char 	 ip_addr[INET6_ADDRSTRLEN];
 	for (int i = 0; i < tlv_attrs_len; i++) {
 		switch(tlv_attrs[i].tlv_type) {
-			case 0x0001: // tlv MAPPED-ADDRESS
+			//case 0x0001: // tlv MAPPED-ADDRESS
+			//	// get the address family (ipv4 or ipv6)
+			//	unpack_uint8(&af, tlv_attrs[i].tlv_val + 1);
+			//	// get the network port
+			//	unpack_uint16(&port, tlv_attrs[i].tlv_val + 2);
+			//	// get the ip address
+			//	if (af == 0x01) { // ipv4
+			//		Inet_ntop(AF_INET, tlv_attrs[i].tlv_val + 4, 
+			//				  ip_address, sizeof(ip_address));
+			//	}
+			//	if (af == 0x02) { // ipv6
+			//		Inet_ntop(AF_INET6, tlv_attrs[i].tlv_val + 4, 
+			//				  ip_address, sizeof(ip_address));
+			//	}
+			//	break;
+
+			case 0x0020: // tlv XOR-MAPPED-ADDRESS
 				// get the address family (ipv4 or ipv6)
 				unpack_uint8(&af, tlv_attrs[i].tlv_val + 1);
 				// get the network port
-				unpack_uint16(&port, tlv_attrs[i].tlv_val + 2);
 				if (af == 0x01) { // ipv4
-					Inet_ntop(AF_INET, tlv_attrs[i].tlv_val + 4, 
-							  ip_address, sizeof(ip_address));
+					port = unxor_port(tlv_attrs[i].tlv_val + 2);
+					uint8_t bin_ip_addr[INET_ADDRSTRLEN];
+					unxor_ipv4(tlv_attrs[i].tlv_val + 4, bin_ip_addr); 
+					Inet_ntop(AF_INET, &bin_ip_addr, ip_addr, sizeof(ip_addr));
+							  
 				}
-				if (af == 0x02) { // ipv6
-					Inet_ntop(AF_INET6, tlv_attrs[i].tlv_val + 4, 
-							  ip_address, sizeof(ip_address));
-				}
-				break;
 
-			case 0x0020: // tlv XOR-MAPPED-ADDRESS
+
 				break;
 
 		}
@@ -181,7 +194,7 @@ main(int argc, char* argv[]) {
 
 	printf("port = %X\n", port);
 	printf("port = %d\n", port);
-	printf("address = %s\n", ip_address); 
+	printf("address = %s\n", ip_addr); 
 			
 	deallocate_tlv_attrs(tlv_attrs, tlv_attrs_len);
 	free(tlv_attrs);
