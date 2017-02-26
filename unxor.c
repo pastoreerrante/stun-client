@@ -30,3 +30,19 @@ unxor_ipv4(uint8_t* xord_ip_addr, uint8_t* bin_ip_addr) {
 		bin_ip_addr[i] = magic_cookie_bytes[i] ^ xord_ip_addr[i];
 
 }
+
+void
+unxor_ipv6(uint8_t* xord_ip_addr, uint8_t* bin_ip_addr, 
+		   uint8_t* stun_trans_id, size_t trans_id_len) {
+
+	uint8_t magic_cookie_bytes[] = {0x21, 0x12, 0xA4, 0x42};
+	size_t  cookie_bytes_len = sizeof(magic_cookie_bytes);
+
+	uint8_t cookie_trans_id[cookie_bytes_len + trans_id_len];
+	memcpy(cookie_trans_id, magic_cookie_bytes, cookie_bytes_len);
+	memcpy(cookie_trans_id + cookie_bytes_len, stun_trans_id, trans_id_len);
+
+	for (int i=0; i < sizeof(cookie_trans_id); i++)
+			printf("cookie_trans_id[%d] = %X\n", i, cookie_trans_id[i]); 
+
+}
