@@ -56,8 +56,8 @@ main(int argc, char* argv[]) {
 
 
 	for (int i = 0; i < STUN_MSG_HDR; i++)
-		printf("stun_hdr[%d] @%p = %X\n",
-						i, &stun_hdr[i], stun_hdr[i]);
+		printf("stun_hdr[%d] @%p = %#x\n", i, &stun_hdr[i], stun_hdr[i]);
+						
 
 	Sendto(sockfd, stun_hdr, sizeof(stun_hdr), 0, 
 		   (SA *) &servaddr, sizeof(servaddr));
@@ -76,14 +76,14 @@ main(int argc, char* argv[]) {
 	for (int i = 0; i < trans_id_len; i++)
 		stun_pkt_cur = unpack_uint8(&stun_trans_id[i], stun_pkt_cur);
 
-	printf("received stun_msg_type = %X\n", stun_msg_type); 
-	printf("received stun_msg_len = %X\n", stun_msg_len); 
-	printf("received stun_magic_cookie = %X\n", stun_magic_cookie); 
+	printf("received stun_msg_type = %#x\n", stun_msg_type); 
+	printf("received stun_msg_len = %#x\n", stun_msg_len); 
+	printf("received stun_magic_cookie = %#x\n", stun_magic_cookie); 
 
 	// print the entire received stun pkt byte-by-byte in hex
 	for (int i = 0; i < n; i++)
-		printf("stun_pkt[%d] @%p = %X\n",
-						i, &stun_pkt[i], stun_pkt[i]);
+		printf("stun_pkt[%d] @%p = %#x\n", i, &stun_pkt[i], stun_pkt[i]);
+						
 
 	// let's start the preparings to parse the stun body, 
 	// i.e. all the TLV attributes
@@ -108,8 +108,8 @@ main(int argc, char* argv[]) {
 	for (int i = 0; i < stun_msg_len; i += (type_len_size + tlv_len)) { 
 		stun_pkt_cur = unpack_uint16(&tlv_type, stun_pkt_cur);
 		stun_pkt_cur = unpack_uint16(&tlv_len, stun_pkt_cur);
-		printf("tlv_type = %X\n", tlv_type);
-		printf("tlv_len  = %X\n", tlv_len);
+		printf("tlv_type = %#x\n", tlv_type);
+		printf("tlv_len  = %#x\n", tlv_len);
 
 		struct tlv_attr* tmp = realloc(tlv_attrs, 
 									   sizeof(struct tlv_attr) * multiplier++);
@@ -145,11 +145,11 @@ main(int argc, char* argv[]) {
 	
 	//print the whole tlv_attrs array
 	for (int i = 0; i < tlv_attrs_len; i++) {
-		printf("tlv_attrs[%d].tlv_type = %X\n", i, tlv_attrs[i].tlv_type);
-		printf("tlv_attrs[%d].tlv_len  = %X\n", i, tlv_attrs[i].tlv_len);
+		printf("tlv_attrs[%d].tlv_type = %#x\n", i, tlv_attrs[i].tlv_type);
+		printf("tlv_attrs[%d].tlv_len  = %#x\n", i, tlv_attrs[i].tlv_len);
 		for (int j = 0; j < tlv_attrs[i].tlv_len; j++) 		
-			printf("tlv_attrs[%d].tlv_val[%d] = %X\n", 
-				        i, j, tlv_attrs[i].tlv_val[j]); 
+			printf("tlv_attrs[%d].tlv_val[%d] = %#x\n", 
+				        	   i, 		   j,    tlv_attrs[i].tlv_val[j]); 
 	}
 
 
@@ -166,11 +166,11 @@ main(int argc, char* argv[]) {
 				// get the ip address
 				if (af == 0x01) { // ipv4
 					Inet_ntop(AF_INET, tlv_attrs[i].tlv_val + 4, 
-							  ip_address, sizeof(ip_address));
+							  ip_addr, sizeof(ip_addr));
 				}
 				if (af == 0x02) { // ipv6
 					Inet_ntop(AF_INET6, tlv_attrs[i].tlv_val + 4, 
-							  ip_address, sizeof(ip_address));
+							  ip_addr, sizeof(ip_addr));
 				}
 				break;
 
@@ -186,16 +186,21 @@ main(int argc, char* argv[]) {
 				}
 				if (af == 0x02) { // ipv6
 					uint8_t bin_ip_addr[INET6_ADDRSTRLEN];
-					unxor_ipv6(tlv_attrs[i].tlv_val + 4, bin_ip_addr); 
+					unxor_ipv6(tlv_attrs[i].tlv_val + 4, bin_ip_addr,
+							   stun_trans_id, trans_id_len); 
 					Inet_ntop(AF_INET6, &bin_ip_addr, ip_addr, sizeof(ip_addr));
 				}
 
 				break;
 
+			default:
+				printf("tlv attribute with type %X not recognized.\n",
+												 tlv_attrs[i].tlv_type);
+
 		}
 	}
 
-	printf("port = %X\n", port);
+	printf("port = %#x\n", port);
 	printf("port = %d\n", port);
 	printf("address = %s\n", ip_addr); 
 			
