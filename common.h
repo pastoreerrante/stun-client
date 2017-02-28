@@ -18,10 +18,13 @@
 
 #include <sodium.h>	// crypto functions like randombytes_buf()
 
-#define STUN_MSG_HDR    20	
-#define STUN_PORT  	3478
-#define	MAXLINE		4096	// provisory 
-
+#define STUN_MSG_HDR       20
+#define STUN_PORT          3478
+#define MAXLINE            4096 //provisory
+#define MAPPED_ADDRESS     0x0001
+#define XOR_MAPPED_ADDRESS 0x0020
+#define V4                 0x01
+#define V6                 0x02
 // Following shortens all the typecasts of pointer arguments
 #define SA	struct sockaddr
 

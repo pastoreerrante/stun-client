@@ -54,15 +54,12 @@ main(int argc, char* argv[]) {
 	for (int i = 0; i < trans_id_len; i++)
 		stun_hdr_cur = pack_uint8(stun_hdr_cur, stun_trans_id[i]);
 
-
 	for (int i = 0; i < STUN_MSG_HDR; i++)
 		printf("stun_hdr[%d] @%p = %#x\n", i, &stun_hdr[i], stun_hdr[i]);
 						
-
 	Sendto(sockfd, stun_hdr, sizeof(stun_hdr), 0, 
 		   (SA *) &servaddr, sizeof(servaddr));
 					
-
 	uint8_t stun_pkt[1024] = {0};
 	int n = Recvfrom(sockfd, stun_pkt, 1024, 0, NULL, NULL);
 
@@ -84,14 +81,13 @@ main(int argc, char* argv[]) {
 	for (int i = 0; i < n; i++)
 		printf("stun_pkt[%d] @%p = %#x\n", i, &stun_pkt[i], stun_pkt[i]);
 						
-
 	// let's start the preparings to parse the stun body, 
 	// i.e. all the TLV attributes
 	uint16_t tlv_type; 
 	uint16_t tlv_len;
 	size_t type_len_size = sizeof(tlv_type) + sizeof(tlv_len);
 
-	// we move the cursor to the first byte after the hdr and we start
+	// we move the cursor to the first byte ip_verter the hdr and we start
 	// parsing the body of the received stunk pkt 
 	stun_pkt_cur = &stun_pkt[20]; 
 	// tlv_attrs is the tlv attributes array. It is dynamically allocated
@@ -152,44 +148,55 @@ main(int argc, char* argv[]) {
 				        	   i, 		   j,    tlv_attrs[i].tlv_val[j]); 
 	}
 
-
-	uint16_t port;
-	uint8_t  af; 
-	char 	 ip_addr[INET6_ADDRSTRLEN];
 	for (int i = 0; i < tlv_attrs_len; i++) {
+		uint16_t port = 0;
+		uint8_t  ip_ver = 0; 
+		char 	 ip_addr[INET6_ADDRSTRLEN];
+
 		switch(tlv_attrs[i].tlv_type) {
-			case 0x0001: // tlv MAPPED-ADDRESS
+			case MAPPED_ADDRESS:
 				// get the address family (ipv4 or ipv6)
-				unpack_uint8(&af, tlv_attrs[i].tlv_val + 1);
+				unpack_uint8(&ip_ver, tlv_attrs[i].tlv_val + 1);
 				// get the network port
 				unpack_uint16(&port, tlv_attrs[i].tlv_val + 2);
 				// get the ip address
-				if (af == 0x01) { // ipv4
+				if (ip_ver == V4) { // ipv4
 					Inet_ntop(AF_INET, tlv_attrs[i].tlv_val + 4, 
 							  ip_addr, sizeof(ip_addr));
 				}
-				if (af == 0x02) { // ipv6
+				if (ip_ver == V6) { // ipv6
 					Inet_ntop(AF_INET6, tlv_attrs[i].tlv_val + 4, 
 							  ip_addr, sizeof(ip_addr));
 				}
+
+				puts("\n=== MAPPED-ADDRESS VALUES =======\n");
+				printf("port = %d\n", port);
+				printf("address = %s\n", ip_addr); 
+				puts("\n=================================\n");
+
 				break;
 
-			case 0x0020: // tlv XOR-MAPPED-ADDRESS
+			case XOR_MAPPED_ADDRESS:
 				// get the address family (ipv4 or ipv6)
-				unpack_uint8(&af, tlv_attrs[i].tlv_val + 1);
+				unpack_uint8(&ip_ver, tlv_attrs[i].tlv_val + 1);
 				// get the network port
 				port = unxor_port(tlv_attrs[i].tlv_val + 2);
-				if (af == 0x01) { // ipv4
+				if (ip_ver == V4) { // ipv4
 					uint8_t bin_ip_addr[INET_ADDRSTRLEN];
 					unxor_ipv4(tlv_attrs[i].tlv_val + 4, bin_ip_addr); 
 					Inet_ntop(AF_INET, &bin_ip_addr, ip_addr, sizeof(ip_addr));
 				}
-				if (af == 0x02) { // ipv6
+				if (ip_ver == V6) { // ipv6
 					uint8_t bin_ip_addr[INET6_ADDRSTRLEN];
 					unxor_ipv6(tlv_attrs[i].tlv_val + 4, bin_ip_addr,
 							   stun_trans_id, trans_id_len); 
 					Inet_ntop(AF_INET6, &bin_ip_addr, ip_addr, sizeof(ip_addr));
 				}
+
+				puts("\n=== XOR-MAPPED-ADDRESS VALUES ===\n");
+				printf("port = %d\n", port);
+				printf("address = %s\n", ip_addr); 
+				puts("\n=================================\n");
 
 				break;
 
@@ -200,10 +207,6 @@ main(int argc, char* argv[]) {
 		}
 	}
 
-	printf("port = %#x\n", port);
-	printf("port = %d\n", port);
-	printf("address = %s\n", ip_addr); 
-			
 	deallocate_tlv_attrs(tlv_attrs, tlv_attrs_len);
 	free(tlv_attrs);
 	
